@@ -50,6 +50,14 @@ def video_metadata(path: Path, config: Config) -> dict:
         capture.release()
 
 
+def write_jpeg(path: Path, image: np.ndarray) -> None:
+    """cv2.imwrite fails silently on Windows paths with non-ASCII letters."""
+    ok, encoded = cv2.imencode('.jpg', image)
+    if not ok:
+        raise RuntimeError(f'Cannot encode {path.name}.')
+    path.write_bytes(encoded.tobytes())
+
+
 def encode_preview(source: Path, target: Path, config: Config,
                    cancel: threading.Event | None = None) -> None:
     """Keep mp4v as the canonical export; create H.264 separately for browsers."""
@@ -185,7 +193,7 @@ class VideoProcessor:
         summary['processing_seconds'] = time.monotonic()-started
         result = AnalysisResult(summary, metrics, route.events, warnings)
         config_dict = asdict(cfg)
-        config_dict['model_path'] = str(cfg.model_path)
+        config_dict['model_path'] = cfg.model_path.name  # Reports are shared: no local paths.
         payload = {**asdict(result), 'config': config_dict,
                    'method': ('2D pelvis proxy, local cubic derivatives, 2D joint-motion associations, '
                               'HSV contact-color heuristic; no force measurement or calibrated fluidity score.')}
@@ -250,7 +258,7 @@ class VideoProcessor:
                 cv2.addWeighted(panel, cfg.dashboard_opacity, region, 1-cfg.dashboard_opacity, 0, region)
                 writer.write(frame)
                 if i == len(observations)//2:
-                    cv2.imwrite(str(destination.parent/'poster.jpg'), frame)
+                    write_jpeg(destination.parent/'poster.jpg', frame)
                 if i % 10 == 0:
                     progress('render', 0.64+0.26*(i+1)/len(observations))
         finally:

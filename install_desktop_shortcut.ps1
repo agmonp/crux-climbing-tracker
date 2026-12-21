@@ -2,6 +2,10 @@ $ErrorActionPreference = 'Stop'
 
 $appRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $pythonw = Join-Path $appRoot '.venv\Scripts\pythonw.exe'
+if (-not (Test-Path -LiteralPath $pythonw -PathType Leaf)) {
+    # Portable download: Python sits next to the app folder.
+    $pythonw = Join-Path (Split-Path -Parent $appRoot) 'python\pythonw.exe'
+}
 $launcher = Join-Path $appRoot 'launch_crux.pyw'
 $icon = Join-Path $appRoot 'assets\crux-v2.ico'
 $desktop = [Environment]::GetFolderPath('Desktop')

@@ -11,22 +11,33 @@ const fmt=(n,d=2)=>n==null?'—':Number(n).toFixed(d);
 const pct=n=>n==null?'—':`${Math.round(n*100)}%`;
 const time=t=>`${String(Math.floor(t/60)).padStart(2,'0')}:${(t%60).toFixed(1).padStart(4,'0')}`;
 const url=(kind,id=selected?.id)=>`/api/jobs/${id}/files/${kind}`;
+const serverErrors={
+  'Choose an MP4, MOV, M4V, or WebM video.':'אפשר להעלות סרטוני MP4, MOV, M4V או WebM.',
+  'Video must be smaller than 500 MB.':'יש לבחור סרטון קטן מ־500MB.',
+  'The uploaded file is empty.':'הקובץ שהועלה ריק.',
+  'Cannot open this video. Use a valid MP4, MOV, or WebM.':'לא ניתן לפתוח את הסרטון. נסה קובץ MP4, MOV או WebM תקין.',
+  'Use a clip up to 300 seconds / 36000 frames.':'הסרטון ארוך מדי. אפשר לנתח עד 5 דקות.',
+  'Processing was interrupted by a server restart. Run the analysis again.':'העיבוד נקטע כשהאפליקציה נסגרה. אפשר להריץ את הניתוח שוב.',
+  'The processing queue is full. Wait for an analysis to finish.':'שלושה ניתוחים כבר בתור. יש להמתין שאחד מהם יסתיים.',
+  'The source video is missing. Upload the clip again.':'קובץ המקור חסר. יש להעלות את הסרטון שוב.',
+  'A file is still in use. Try again in a moment.':'אחד הקבצים עדיין פתוח. נסה שוב בעוד רגע.'
+};
 function showError(message){$('error').textContent=message;$('error').hidden=!message;}
 async function api(path, options={}){
   const response=await fetch(path,options);
-  if(!response.ok){let body;try{body=await response.json();}catch{body={detail:response.statusText};}throw new Error(typeof body.detail==='string'?body.detail:JSON.stringify(body.detail));}
+  if(!response.ok){let body;try{body=await response.json();}catch{body={detail:response.statusText};}throw new Error(typeof body.detail==='string'?(serverErrors[body.detail]||body.detail):JSON.stringify(body.detail));}
   return response.json();
 }
 function safeAction(fn){return (...args)=>Promise.resolve().then(()=>fn(...args)).catch(e=>showError(e.message));}
 function updateControls(){
-  const ready=selected?.status==='ready'&&!uploadBusy;
+  const ready=!!selected&&!['running','queued'].includes(selected.status)&&!uploadBusy;
   $('analyze').disabled=!ready;$('crop-toggle').disabled=!ready;
   for(const id of ['smoothing','threshold','visibility','roi','contact-radius','skin'])$(id).disabled=!ready;
   const active=selected&&['running','queued'].includes(selected.status);
   $('cancel').hidden=!active;$('progress-section').hidden=!selected||selected.status==='ready';
   $('stage').textContent=stages[selected?.stage]||statuses[selected?.status]||'';
   $('percent').textContent=pct(selected?.progress||0);$('progress').value=selected?.progress||0;
-  $('analyze').textContent=active?'הניתוח בעבודה…':selected?.status==='complete'?'הניתוח הושלם':'התחל ניתוח ↖';
+  $('analyze').textContent=active?'הניתוח בעבודה…':selected&&selected.status!=='ready'?'ניתוח מחדש ↻':'התחל ניתוח ↖';
 }
 async function refreshHistory(){
   const list=await api('/api/jobs');$('history').replaceChildren();
@@ -34,12 +45,21 @@ async function refreshHistory(){
   for(const job of list.slice(0,8)){
     const b=document.createElement('button');b.className='history-item'+(selected?.id===job.id?' active':'');
     const n=document.createElement('span');n.textContent=job.name;const s=document.createElement('small');s.textContent=statuses[job.status];b.append(n,s);
-    b.onclick=safeAction(()=>selectJob(job));$('history').append(b);
+    b.onclick=safeAction(()=>selectJob(job));
+    const row=document.createElement('div');row.className='history-row';row.append(b);
+    if(!['running','queued'].includes(job.status)){const x=document.createElement('button');x.className='delete-job';x.type='button';x.textContent='×';x.title='מחיקה';x.setAttribute('aria-label',`מחיקת ${job.name}`);x.onclick=safeAction(()=>deleteJob(job));row.append(x);}
+    $('history').append(row);
   }
+}
+async function deleteJob(job){
+  if(!confirm(`למחוק את ${job.name}? הסרטון והתוצאות יימחקו מהמחשב ולא ניתן לשחזר אותם.`))return;
+  if(selected?.id===job.id){clearTimeout(pollTimer);setCropMode(false);$('video').removeAttribute('src');$('video').load();selected=null;report=null;
+    $('video').hidden=true;$('empty').hidden=false;$('results').hidden=true;$('pre-results').hidden=false;$('video-tabs').hidden=true;$('clip-name').textContent='בחר סרטון כדי להתחיל';$('video-meta').textContent='העיבוד מתבצע במחשב שלך';$('video-stage').classList.remove('portrait');updateControls();}
+  await api(`/api/jobs/${job.id}`,{method:'DELETE'});showError('');await refreshHistory();
 }
 function setVideo(kind,restoreTime=false){
   if(!selected)return;const current=$('video').currentTime||0;videoKind=kind;
-  $('video').src=url(kind);$('video').poster=url(selected.status==='complete'?'poster':'thumbnail');
+  $('video').src=`${url(kind)}?v=${encodeURIComponent(selected.run||0)}`;$('video').poster=url(selected.status==='complete'?'poster':'thumbnail');
   if(restoreTime)$('video').addEventListener('loadedmetadata',()=>{$('video').currentTime=Math.min(current,$('video').duration||current);},{once:true});
   document.querySelectorAll('[data-video]').forEach(b=>b.classList.toggle('active',b.dataset.video===kind));
 }
@@ -47,7 +67,7 @@ async function selectJob(job){
   clearTimeout(pollTimer);setCropMode(false);selected=job;report=null;crop=job.options?.crop||null;
   showError('');$('empty').hidden=true;$('video').hidden=false;$('clip-name').textContent=job.name;
   $('results').hidden=true;$('pre-results').hidden=false;$('video-tabs').hidden=job.status!=='complete';
-  $('video-meta').textContent=`${job.metadata.width} × ${job.metadata.height} · ${fmt(job.metadata.fps,1)} FPS · ${fmt(job.metadata.duration_s,1)} שנ׳`;
+  $('video-meta').textContent=`\u2066${job.metadata.width} × ${job.metadata.height}\u2069 · \u2066${fmt(job.metadata.fps,1)} FPS\u2069 · ${fmt(job.metadata.duration_s,1)} שנ׳`;$('video-stage').classList.toggle('portrait',job.metadata.height>job.metadata.width);
   cropImage=new Image();cropImage.src=url('thumbnail');updateCropLabel();
   if(job.options){for(const [id,key] of [['smoothing','smoothing_seconds'],['threshold','static_speed'],['visibility','visibility_threshold'],['roi','roi_size'],['contact-radius','contact_radius_px']]){$(id).value=job.options[key];$(id).dispatchEvent(new Event('input'));}$('skin').checked=job.options.mask_skin;}
   setVideo(job.status==='complete'?'preview':'source');updateControls();
@@ -81,7 +101,7 @@ $('analyze').onclick=safeAction(async()=>{
   if(!selected)return;setCropMode(false);$('analysis-settings').open=false;
   const body={crop,static_speed:+$('threshold').value,smoothing_seconds:+$('smoothing').value,visibility_threshold:+$('visibility').value,roi_size:+$('roi').value,contact_radius_px:+$('contact-radius').value,mask_skin:$('skin').checked};
   $('analyze').disabled=true;
-  try{selected=await api(`/api/jobs/${selected.id}/analyze`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});showError('');poll(selected.id);}
+  try{selected=await api(`/api/jobs/${selected.id}/analyze`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});showError('');report=null;$('results').hidden=true;$('pre-results').hidden=false;$('video-tabs').hidden=true;setVideo('source');poll(selected.id);}
   finally{updateControls();}
 });
 $('cancel').onclick=safeAction(async()=>{if(selected){await api(`/api/jobs/${selected.id}/cancel`,{method:'POST'});$('stage').textContent='מבטל…';}});
@@ -248,6 +268,11 @@ $('crop-canvas').onpointermove=e=>{if(!dragStart)return;const p=cropPoint(e);cro
 $('crop-canvas').onpointerup=()=>{dragStart=null;if(crop&&(crop[2]-crop[0]<.05||crop[3]-crop[1]<.05))crop=null;updateCropLabel();drawCrop();};
 $('crop-canvas').onpointercancel=()=>{dragStart=null;};
 window.addEventListener('resize',()=>{if(cropMode)drawCrop();});
+$('quit').onclick=safeAction(async()=>{
+  if(!confirm('לסגור את CRUX? ניתוח שרץ כרגע ייעצר. הניתוחים השמורים יישארו.'))return;
+  await api('/api/shutdown',{method:'POST'});clearTimeout(pollTimer);$('video').removeAttribute('src');
+  const page=document.createElement('div'),title=document.createElement('h1'),text=document.createElement('p');page.className='closed';title.textContent='CRUX נסגרה';text.textContent='אפשר לסגור את הלשונית. כדי לחזור, פתח שוב את CRUX מהמחשב.';page.append(title,text);document.body.replaceChildren(page);
+});
 async function init(){
   const [health,samples]=await Promise.all([api('/api/health'),api('/api/samples')]);$('model-status').textContent=health.model_ready?'המודל מוכן':'יש להוריד מודל';
   if(!health.model_ready)showError('מודל המעקב חסר. יש להריץ במחשב: python setup_model.py');

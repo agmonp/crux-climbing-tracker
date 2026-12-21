@@ -1,4 +1,6 @@
-mediapipe>=0.10.21,<0.11
+# Pinned: 0.10.35 and later report usage to Google (Clearcut) while analyzing.
+# tests/test_privacy.py checks the installed build before any version change.
+mediapipe==0.10.33
 opencv-contrib-python>=4.11,<6
 numpy>=1.26,<3
 scipy>=1.14,<2

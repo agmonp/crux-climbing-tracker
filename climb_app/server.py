@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .config import Config, ROOT
-from .pipeline import AnalysisCancelled, VideoProcessor, video_metadata
+from .pipeline import AnalysisCancelled, VideoProcessor, video_metadata, write_jpeg
 
 DATA = ROOT / 'data' / 'jobs'
 MAX_UPLOAD_BYTES = 500 * 1024 * 1024
@@ -51,7 +51,7 @@ async def lifespan(app: FastAPI):
             try:
                 job = json.loads(path.read_text(encoding='utf-8'))
                 if job['status'] in ('queued', 'running'):
-                    job.update(status='failed', error='Processing was interrupted by a server restart. Upload the clip again.')
+                    job.update(status='failed', error='Processing was interrupted by a server restart. Run the analysis again.')
                     persist(job)
                 jobs[job['id']] = job
             except (OSError, ValueError, KeyError):
@@ -95,7 +95,7 @@ def register(job_id: str, filename: str, source: Path) -> dict:
         if not ok:
             raise HTTPException(422, 'The first frame cannot be decoded.')
         scale = min(1.0, 960/max(frame.shape[:2]))
-        cv2.imwrite(str(source.parent/'thumbnail.jpg'), cv2.resize(frame, None, fx=scale, fy=scale))
+        write_jpeg(source.parent/'thumbnail.jpg', cv2.resize(frame, None, fx=scale, fy=scale))
     finally:
         capture.release()
     job = {'id': job_id, 'name': filename, 'source_file': source.name,
@@ -166,6 +166,9 @@ def worker(job_id: str, config: Config, crop) -> None:
         job['status'] = 'running'
         persist(job)
     try:
+        # A repeated run replaces the previous result; the source clip is kept.
+        if (directory/'result').exists():
+            shutil.rmtree(directory/'result')
         result = VideoProcessor(config).process(directory/job['source_file'], directory/'result',
                                                 crop, update, cancellations[job_id])
         with lock:
@@ -194,11 +197,16 @@ def analyze(job_id: str, options: AnalysisOptions) -> dict:
     cfg = Config(**options.model_dump(exclude={'crop'}))
     with lock:
         job = jobs[job_id]
-        if job['status'] != 'ready':
-            raise HTTPException(409, 'This clip has already been submitted. Upload it again for another run.')
+        if job['status'] in ('queued', 'running'):
+            raise HTTPException(409, 'This clip is already being analyzed.')
+        if not (DATA/job_id/job['source_file']).is_file():
+            raise HTTPException(410, 'The source video is missing. Upload the clip again.')
         if sum(j['status'] in ('running', 'queued') for j in jobs.values()) >= MAX_ACTIVE_JOBS:
             raise HTTPException(429, 'The processing queue is full. Wait for an analysis to finish.')
-        job.update(status='queued', stage='queued', options=options.model_dump())
+        for key in ('summary', 'warnings'):
+            job.pop(key, None)
+        job.update(status='queued', stage='queued', progress=0.0, error=None,
+                   run=job.get('run', 0) + 1, options=options.model_dump())
         cancellations[job_id] = threading.Event()
         persist(job)
         pool.submit(worker, job_id, cfg, crop)
@@ -218,6 +226,36 @@ def cancel(job_id: str) -> dict:
             cancellations[job_id].set()
             return {'status': 'cancelling'}
         return {'status': jobs[job_id]['status']}
+
+
+@app.delete('/api/jobs/{job_id}')
+def delete_job(job_id: str) -> dict:
+    """Remove one clip with everything derived from it."""
+    require_job(job_id)
+    with lock:
+        if job_id in cancellations:
+            raise HTTPException(409, 'Cancel the analysis before deleting it.')
+        try:
+            shutil.rmtree(DATA/job_id)
+        except FileNotFoundError:
+            pass
+        except OSError as exc:  # Windows refuses while a player still holds the file.
+            raise HTTPException(409, 'A file is still in use. Try again in a moment.') from exc
+        jobs.pop(job_id, None)
+    return {'status': 'deleted'}
+
+
+@app.post('/api/shutdown')
+def shutdown(request: Request) -> dict:
+    """Stop the background server that the desktop launcher starts without a window."""
+    server = getattr(request.app.state, 'server', None)
+    if server is None:
+        raise HTTPException(501, 'This server is not managed by run_app.py.')
+    with lock:
+        for event in cancellations.values():
+            event.set()
+    server.should_exit = True
+    return {'status': 'stopping'}
 
 
 @app.get('/api/jobs/{job_id}/files/{kind}')

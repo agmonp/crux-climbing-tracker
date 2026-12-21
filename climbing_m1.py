@@ -120,7 +120,8 @@ class PoseEstimator:
         if not config.model_path.is_file():
             raise FileNotFoundError(f"Missing pose model: {config.model_path}. See README.md.")
         options = vision.PoseLandmarkerOptions(
-            base_options=BaseOptions(model_asset_path=str(config.model_path.resolve())),
+            # Pass bytes: on Windows MediaPipe cannot open a path with Hebrew letters.
+            base_options=BaseOptions(model_asset_buffer=config.model_path.read_bytes()),
             running_mode=vision.RunningMode.VIDEO,
             num_poses=1,
             min_pose_detection_confidence=config.detection_confidence,

@@ -132,3 +132,23 @@ def test_lost_landmark_resets_contact_timer():
     for i in range(16, 30):
         analyzer.update(frame, frame_data(i), 30)
     assert not analyzer.events
+
+
+def test_color_is_sampled_at_the_fingers_not_the_wrist():
+    """A wrist over blue trousers with the fingers on a red hold must vote red."""
+    from types import SimpleNamespace
+    from climbing_m1 import FrameData
+    from climb_app.config import Config
+    from climb_app.route import RouteAnalyzer
+    frame = np.full((400, 400, 3), 225, np.uint8)
+    frame[260:340, 160:240] = (200, 60, 20)   # blue cloth around the wrist
+    frame[140:220, 160:240] = (30, 30, 220)   # red hold under the fingers
+    hidden = SimpleNamespace(x=.5, y=.5, visibility=0., presence=0.)
+    landmarks = [hidden]*33
+    landmarks[15] = SimpleNamespace(x=.5, y=.75, visibility=1., presence=1.)
+    landmarks[17] = landmarks[19] = SimpleNamespace(x=.5, y=.45, visibility=1., presence=1.)
+    analyzer = RouteAnalyzer(Config(), 400, 400)
+    for index in range(10):
+        analyzer.update(frame, FrameData(index, index*100, tuple(landmarks)), fps=10)
+    assert [event.color for event in analyzer.events] == ['red']
+    assert analyzer.events[0].position == (.5, .45)

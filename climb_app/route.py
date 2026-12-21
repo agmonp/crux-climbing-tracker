@@ -1,4 +1,4 @@
-"""Conservative color evidence from stationary wrists and ankles."""
+"""Conservative color evidence at the fingers and toes of stationary limbs."""
 from dataclasses import dataclass
 
 import cv2
@@ -7,6 +7,12 @@ import numpy as np
 from climbing_m1 import FrameData, Image, Point, usable
 from .config import Config, HUE_RANGES
 from .models import Contact
+
+
+# A resting wrist or ankle says that a limb is still; the hold is under the
+# fingers (index, pinky) or the toes. Sampling at the wrist reads sleeves,
+# trousers and bare wall instead of the hold.
+TIPS = {15: (19, 17), 16: (20, 18), 27: (31,), 28: (32,)}
 
 
 @dataclass
@@ -20,7 +26,7 @@ class ExtremityState:
 class RouteAnalyzer:
     """One vote per distinct hold, not one vote per video frame.
 
-    Wrist/ankle coordinates are only proximity cues, not proof of gripping.
+    Finger/toe coordinates are only proximity cues, not proof of gripping.
     Colored walls, clothes, skin, chalk, and adjacent holds can cause errors.
     Neutral colors are deliberately Unknown because wall/shoe separation is
     underdetermined in a tiny ROI. Never force a winning route without evidence.
@@ -89,6 +95,14 @@ class RouteAnalyzer:
         support = min(1.0, len(pixels)/(cfg.min_color_pixels * 3))
         return name, float(dominance * support)
 
+    def sample_point(self, data: FrameData, limb: int) -> Point:
+        """Where the hold should be: fingers/toes, or the joint when they are unseen."""
+        tips = [data.landmarks[i] for i in TIPS.get(limb, ())
+                if i < len(data.landmarks) and usable(data.landmarks[i], self.config)]
+        if not tips:
+            return data.landmarks[limb].x, data.landmarks[limb].y
+        return (float(np.mean([tip.x for tip in tips])), float(np.mean([tip.y for tip in tips])))
+
     def update(self, frame: Image, data: FrameData, fps: float) -> tuple[Contact, ...]:
         now = data.index/fps
         active: list[Contact] = []
@@ -105,7 +119,8 @@ class RouteAnalyzer:
             if (now-state.since_s > self.config.contact_seconds and state.contact is None
                     and now-state.last_attempt_s >= self.config.contact_retry_seconds):
                 state.last_attempt_s = now
-                x, y = np.rint(np.array(point)*self.scale).astype(int)
+                hold_point = self.sample_point(data, limb)
+                x, y = np.rint(np.array(hold_point)*self.scale).astype(int)
                 half = self.config.roi_size//2
                 x0, y0 = max(0, x-half), max(0, y-half)
                 roi = frame[y0:min(frame.shape[0], y-half+self.config.roi_size),
@@ -114,10 +129,10 @@ class RouteAnalyzer:
                 if detected is not None:
                     color, confidence = detected
                     nearby = next((hold for hold in self.holds
-                                   if np.linalg.norm((np.array(point)-hold.position)*self.scale)
+                                   if np.linalg.norm((np.array(hold_point)-hold.position)*self.scale)
                                    / self.diagonal < self.config.distinct_hold_radius), None)
                     hold_id = nearby.hold_id if nearby is not None else len(self.holds)
-                    event = Contact(data.index, now, limb, point, color, confidence, hold_id)
+                    event = Contact(data.index, now, limb, hold_point, color, confidence, hold_id)
                     if nearby is None:
                         self.holds.append(event)
                     self.events.append(event)

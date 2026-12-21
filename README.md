@@ -1,8 +1,15 @@
-# CRUX — local climbing video analysis PoC
+# CRUX — climbing video analysis on your own computer
+
+[![CRUX](docs/img/og.jpg)](https://agmonp.github.io/crux-climbing-tracker/)
+
+**[Website and live demo](https://agmonp.github.io/crux-climbing-tracker/)** ·
+**[Download for Windows](https://github.com/agmonp/crux-climbing-tracker/releases/latest/download/CRUX-Windows.zip)**
+(ZIP, no Python needed: extract, then open `CRUX.cmd`)
 
 CRUX analyzes one climber in a prerecorded bouldering clip. It exports an
 annotated video, a JSON report and frame-level CSV data. The browser UI is in
-Hebrew and all processing stays on the computer.
+Hebrew and all processing stays on the computer. MediaPipe is pinned to a build
+without Google's usage reporting, and `tests/test_privacy.py` guards that.
 
 Implemented features:
 
@@ -13,14 +20,17 @@ Implemented features:
   rhythm, pelvis-path directness and leg/arm joint-motion signals during ascent.
 - A contact timeline preserves every detected hand and foot color, including
   colors that differ from the estimated route.
-- Stationary-wrist/ankle contact candidates with HSV masking and circular-hue
+- Contact candidates when a wrist or ankle rests, sampled at the fingers or
+  toes, with HSV masking and circular-hue
   k-means (`k=2`), one vote per distinct image position.
 - Conservative route result: at least three distinct holds and 65% consistent
   weighted evidence are required; otherwise the result is `Unknown`.
 - Optional climber crop, async progress/cancel, recent local analyses, an
   interactive graph, MP4/CSV/JSON downloads and explicit quality warnings.
 
-## Run the application (PowerShell, Python 3.10+)
+## Run from source (Python 3.10–3.13)
+
+Windows PowerShell:
 
 ```powershell
 python -m venv .venv
@@ -30,10 +40,15 @@ python -m venv .venv
 .venv\Scripts\python.exe run_app.py
 ```
 
+macOS and Linux use `.venv/bin/python` instead. CRUX has only been tested on
+Windows.
+
 Open <http://127.0.0.1:8765>. The server deliberately binds only to the local
 loopback interface. It accepts MP4, MOV, M4V or WebM clips up to 500 MB, five
 minutes and 36,000 frames. A single CPU worker prevents concurrent MediaPipe
-jobs from exhausting memory. Completed jobs are kept under `data/jobs/`.
+jobs from exhausting memory. Completed jobs are kept under `data/jobs/` until
+you delete them in the app. A clip can be analyzed again with other settings,
+which replaces its previous result. **סגירת CRUX** stops the server.
 
 ## Desktop shortcut
 
@@ -83,6 +98,12 @@ Route color is a heuristic. A stable wrist or ankle only suggests contact; the
 neutral and wall-like pixels are removed before clustering. White, black and
 gray routes intentionally remain unsupported because a small local ROI cannot
 separate them reliably from walls, shoes and chalk.
+
+## Website and Windows download
+
+The site is plain HTML, CSS and JavaScript in `docs/`, served by GitHub Pages.
+Its demo data is real CRUX output. `packaging/build_portable.py` builds
+`dist/CRUX-Windows.zip`, which is attached to each GitHub release.
 
 ## Test and sample clips
 

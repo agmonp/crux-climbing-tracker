@@ -9,3 +9,4 @@ samples/*.webm
 output/
 research/*.html
 .playwright-cli/
+dist/

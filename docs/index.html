@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRUX · ניתוח סרטוני טיפוס</title>
+<meta name="description" content="CRUX מציירת על סרטון הטיפוס שלכם את השלד, את מסלול האגן ואת נקודות המגע. חינם, והסרטון נשאר במחשב שלכם.">
+<meta property="og:title" content="CRUX · כל טיפוס משאיר קו">
+<meta property="og:description" content="ניתוח סרטוני טיפוס שרץ על המחשב שלכם.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:url" content="https://agmonp.github.io/crux-climbing-tracker/">
+<meta property="og:image" content="https://agmonp.github.io/crux-climbing-tracker/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e9eae5">
+<link rel="icon" href="img/icon.png" type="image/png">
+<link rel="preload" href="fonts/karantina-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">דילוג לתוכן</a>
+<header class="top">
+  <a class="logo" href="#main" dir="ltr" aria-label="CRUX, לראש העמוד"><img src="img/icon.png" alt="" width="36" height="36">CRUX</a>
+  <nav aria-label="ניווט">
+    <a href="#try">נסו כאן</a>
+    <a href="#filming">איך לצלם</a>
+    <a href="https://github.com/agmonp/crux-climbing-tracker">GitHub</a>
+    <a class="nav-cta" href="#download">הורדה</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="hero-text">
+    <h1>כל טיפוס<br>משאיר קו.</h1>
+    <p>CRUX לוקחת סרטון טיפוס רגיל מהטלפון ומציירת עליו את השלד, את הדרך שעבר האגן ואת האחיזות שנגעתם בהן. כך רואים איפה זרמתם ואיפה נתקעתם.</p>
+    <div class="actions">
+      <a class="btn" href="https://github.com/agmonp/crux-climbing-tracker/releases/latest/download/CRUX-Windows.zip">הורדה ל־Windows</a>
+      <a class="btn ghost" href="#try">לנסות כאן קודם</a>
+    </div>
+    <p class="fine">חינם. הסרטון נשאר במחשב שלכם.</p>
+    <img class="hold h-orange" src="img/hold-orange.webp" alt="" width="395" height="355">
+  </div>
+  <figure class="hero-art">
+    <img src="img/hero.webp" srcset="img/hero-720.webp 720w, img/hero.webp 1080w" sizes="(max-width:860px) 100vw, 58vw" width="1080" height="1430" alt="ארבעה רגעים מאותה קפיצה על קיר בולדר, זה לצד זה, מהאחיזה הנמוכה משמאל ועד האחיזות האדומות למעלה" fetchpriority="high">
+    <svg id="hero-line" viewBox="0 330 1080 1430" aria-hidden="true"></svg>
+    <figcaption>1.5 שניות, ארבעה רגעים. הקו הצהוב הוא מסלול האגן ש־CRUX מדדה בסרטון.</figcaption>
+  </figure>
+</section>
+
+<section class="try" id="try">
+  <div class="try-head">
+    <h2>גררו את הזמן. ראו מה הגוף עשה.</h2>
+    <p>שני סרטונים שכבר נותחו ב־CRUX. אלה הנתונים שיצאו מהתוכנה, בלי תיקונים.</p>
+  </div>
+  <div class="lab">
+    <div class="stage r916">
+      <video id="clip" muted loop playsinline preload="none" poster="img/dyno-poster.webp" aria-label="סרטון טיפוס עם שכבות הניתוח של CRUX"></video>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <button id="play" class="play" type="button" aria-label="נגן"></button>
+    </div>
+    <div class="panel">
+      <div class="seg" role="group" aria-label="בחירת סרטון">
+        <button type="button" data-clip="dyno" aria-pressed="true">קפיצה, 3 שניות</button>
+        <button type="button" data-clip="wall" aria-pressed="false">מסלול, 15 שניות</button>
+      </div>
+      <dl class="live">
+        <div><dt>מצב</dt><dd id="l-state">מוכן</dd></div>
+        <div><dt>שניות</dt><dd id="l-time" dir="ltr">0.0</dd></div>
+        <div class="wide"><dt>מהירות האגן</dt><dd><span class="meter"><i id="l-bar"></i></span></dd></div>
+      </dl>
+      <div class="layers" role="group" aria-label="שכבות">
+        <button type="button" data-layer="pose" aria-pressed="true"><i class="k-pose"></i>שלד</button>
+        <button type="button" data-layer="trail" aria-pressed="true"><i class="k-trail"></i>מסלול האגן</button>
+        <button type="button" data-layer="holds" aria-pressed="true"><i class="k-holds"></i>מגעים</button>
+      </div>
+      <div class="chart-wrap">
+        <p class="chart-title"><span>מהירות לאורך הסרטון</span><span>גררו על הגרף</span></p>
+        <svg id="chart" viewBox="0 0 640 190" preserveAspectRatio="none" role="slider" tabindex="0" aria-label="זמן בסרטון" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"></svg>
+        <div id="marks" class="marks" aria-hidden="true"></div>
+      </div>
+      <p class="verdict" id="verdict"></p>
+    </div>
+  </div>
+</section>
+
+<section class="reads">
+  <article class="time">
+    <div class="read-text">
+      <h2>כמה זמן באמת זזתם</h2>
+      <p>במסלול של 15 שניות המטפס עצר פחות משנייה אחת בסך הכול. זמן שאי אפשר היה למדוד מופיע בנפרד, ולא נספר כעצירה.</p>
+    </div>
+    <div class="timebar" role="img" aria-label="תנועה 13.8 שניות, עצירה 0.8 שניות, ללא מדידה 0.6 שניות">
+      <span class="t-move" style="flex:13.76"><b dir="ltr">13.8</b>שניות בתנועה</span>
+      <span class="t-stop" style="flex:.76"></span>
+      <span class="t-na" style="flex:.56"></span>
+    </div>
+    <p class="timekey" aria-hidden="true"><span><i class="t-stop"></i>0.8 שניות עצירה</span><span><i class="t-na"></i>0.6 שניות שלא נמדדו</span></p>
+  </article>
+
+  <article class="drive">
+    <div class="read-text">
+      <h2>רגליים או ידיים</h2>
+      <p>בכל עלייה של האגן CRUX משווה כמה הברכיים נפתחו וכמה המרפקים נסגרו. במסלול הזה הרגליים הובילו: 68% מהתנועה הגיעה מהברכיים.</p>
+      <p class="note">זו תנועת מפרקים, לא מדידה של כוח. מצלמה אחת לא יכולה למדוד עומס.</p>
+    </div>
+    <figure>
+      <div id="drive-chart" class="drive-chart" dir="ltr"></div>
+      <figcaption><span><i class="leg"></i>פתיחת ברכיים</span><span><i class="arm"></i>סגירת מרפקים</span><span>במעלות, עלייה אחר עלייה, משמאל לימין</span></figcaption>
+    </figure>
+  </article>
+
+  <article class="color">
+    <div class="crops">
+      <figure><img src="img/hold-dyno-0.webp" width="210" height="210" loading="lazy" alt="יד שמאל על אחיזה אדומה"><figcaption><i style="background:#ee3f33"></i>אדום</figcaption></figure>
+      <figure><img src="img/hold-dyno-1.webp" width="210" height="210" loading="lazy" alt="יד ימין על אחיזה אדומה"><figcaption><i style="background:#ee3f33"></i>אדום</figcaption></figure>
+      <figure><img src="img/hold-wall-2.webp" width="210" height="210" loading="lazy" alt="יד על אחיזה סגולה"><figcaption><i style="background:#9a6be0"></i>סגול</figcaption></figure>
+    </div>
+    <div class="read-text">
+      <h2>על מה נגעתם</h2>
+      <p>כשיד או רגל נחה יותר מחצי שנייה, CRUX בודקת את הצבע שמתחת לאצבעות ומנסה להבין באיזה מסלול טיפסתם.</p>
+      <p>כשאין לה מספיק אחיזות ברורות, היא כותבת "אין מספיק ראיות" ולא מנחשת. כך קרה בשני הסרטונים שלמעלה.</p>
+    </div>
+  </article>
+</section>
+
+<section class="app">
+  <div class="app-text">
+    <h2>כך נראית התוכנה</h2>
+    <p>גוררים סרטון, לוחצים על "התחל ניתוח", ומקבלים הכול במסך אחד: וידאו מסומן, גרף שמזיז את הסרטון, ורמזים לשיפור בעברית.</p>
+    <p>אפשר להוריד את הווידאו המסומן, או את המדידות כקובצי CSV ו־JSON.</p>
+  </div>
+  <div class="screen"><img src="img/app.webp" width="1600" height="1150" loading="lazy" alt="המסך של CRUX: סרטון עם שלד ומסלול אגן, ולצידו בחירת סרטון, הגדרות וניתוחים אחרונים"></div>
+</section>
+
+<section class="filming" id="filming">
+  <div class="tips">
+    <h2>הסרטון קובע את התוצאה</h2>
+    <dl>
+      <div><dt>טלפון שלא זז</dt><dd>על חצובה, או שעון על תיק. מצלמה ביד מקלקלת את מדידת המהירות.</dd></div>
+      <div><dt>כל הגוף בפריים</dt><dd>מההתחלה ועד הטופ, כולל כפות הרגליים.</dd></div>
+      <div><dt>ישר מול הקיר</dt><dd>צילום מהצד או מלמטה מעוות את המרחקים.</dd></div>
+      <div><dt>אדם אחד</dt><dd>יש עוד אנשים ברקע? מסמנים בתוכנה את אזור המטפס.</dd></div>
+    </dl>
+  </div>
+  <img src="img/film.webp" width="1600" height="1095" loading="lazy" alt="טלפון על חצובה קטנה, על המזרן, מול קיר בולדר">
+</section>
+
+<section class="download" id="download">
+  <img class="hold d-blue" src="img/hold-blue.webp" alt="" loading="lazy" width="417" height="399">
+  <img class="hold d-yellow" src="img/hold-yellow.webp" alt="" loading="lazy" width="322" height="310">
+  <img class="hold d-pink" src="img/hold-pink.webp" alt="" loading="lazy" width="272" height="375">
+  <div class="dl-main">
+    <h2>תורכם על הקיר</h2>
+    <a class="btn" href="https://github.com/agmonp/crux-climbing-tracker/releases/latest/download/CRUX-Windows.zip">הורדת CRUX ל־Windows</a>
+    <p class="fine"><bdi>קובץ ZIP במשקל 216MB.</bdi> <bdi>ל־Windows 10 או 11, 64 ביט.</bdi> <bdi>אין צורך להתקין Python.</bdi></p>
+    <ol>
+      <li><b>חלצו את הקובץ.</b> לחיצה ימנית על ה־ZIP ואז "חלץ הכל".</li>
+      <li><b>פתחו את CRUX.cmd</b> בתיקייה החדשה. CRUX נפתחת בדפדפן. בפעם הראשונה זה יכול לקחת עד דקה.</li>
+      <li><b>בחרו סרטון לדוגמה,</b> או גררו סרטון שלכם, ולחצו על "התחל ניתוח".</li>
+    </ol>
+    <p class="warn">Windows עשוי להציג אזהרה, כי הקובץ לא חתום בתעודה מסחרית. אם הורדתם אותו מכאן, לחצו "מידע נוסף" ואז "הפעל בכל זאת". כל הקוד <a href="https://github.com/agmonp/crux-climbing-tracker">גלוי ב־GitHub</a>.</p>
+    <details>
+      <summary>Mac, Linux או הרצה מהקוד</summary>
+      <p>צריך Python 3.10 עד 3.13. בדקנו את CRUX רק על Windows, אז ב־Mac וב־Linux ייתכנו הפתעות.</p>
+      <div class="code"><button type="button" class="copy">העתקה</button><pre dir="ltr"><code>git clone https://github.com/agmonp/crux-climbing-tracker.git
+cd crux-climbing-tracker
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python setup_model.py
+.venv/bin/python setup_samples.py
+.venv/bin/python run_app.py</code></pre></div>
+      <p>ואז פותחים בדפדפן את <span dir="ltr">http://127.0.0.1:8765</span>.</p>
+    </details>
+  </div>
+</section>
+
+<section class="limits">
+  <h2>מה CRUX לא יודעת</h2>
+  <ul>
+    <li>היא רואה תמונה שטוחה, ולכן המהירות נמדדת ביחס לגודל התמונה ולא במטרים.</li>
+    <li>היא לא מודדת כוח, עומס או לחץ באצבעות, ולא נותנת ציון.</li>
+    <li>היא לא מזהה אחיזות לבנות, שחורות ואפורות.</li>
+    <li>הרמזים שלה הם נקודה למחשבה. הם לא מחליפים מאמן ולא ייעוץ רפואי.</li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <p><a href="https://github.com/agmonp/crux-climbing-tracker">הקוד ב־GitHub</a><a href="https://github.com/agmonp/crux-climbing-tracker/issues">מצאתם תקלה?</a></p>
+  <p class="credits">סרטוני הדוגמה: <a href="https://github.com/tommyjtl/climbing-analysis-toolbox" dir="ltr">tommyjtl/climbing-analysis-toolbox</a>, רישיון MIT. תמונת הפתיחה הורכבה מפריימים של אחד מהם. תמונות האחיזות הבודדות והטלפון נוצרו בבינה מלאכותית. זיהוי הגוף: MediaPipe.</p>
+</footer>
+</body>
+</html>
