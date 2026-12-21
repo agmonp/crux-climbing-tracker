@@ -1,4 +1,4 @@
-# Pinned: 0.10.35 and later report usage to Google (Clearcut) while analyzing.
+# Pinned: 0.10.35 includes a Google usage uploader and connected out while analyzing.
 # tests/test_privacy.py checks the installed build before any version change.
 mediapipe==0.10.33
 opencv-contrib-python>=4.11,<6
