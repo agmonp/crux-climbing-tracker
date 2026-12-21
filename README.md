@@ -128,3 +128,8 @@ The earlier standalone Milestone 1 program remains available as
 References: [MediaPipe Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker/python),
 [SciPy Savitzky–Golay filter](https://docs.scipy.org/doc/scipy/reference/generated/scipy.signal.savgol_filter.html),
 and [OpenCV HSV thresholding](https://docs.opencv.org/5.0/tutorials/imgproc/threshold_inRange/threshold_inRange.html).
+
+## License
+
+[MIT](LICENSE). Sample clips, fonts and libraries keep their own licenses, listed
+in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

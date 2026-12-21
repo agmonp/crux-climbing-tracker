@@ -9,6 +9,7 @@ CRUX — ניתוח סרטוני טיפוס
 
 ----------------------------------------------------------------------
 CRUX: https://github.com/agmonp/crux-climbing-tracker
+MIT License, see app\LICENSE and app\THIRD_PARTY_NOTICES.md.
 
 Third-party software in this folder keeps its own licenses. License texts are
 in python\Lib\site-packages\*.dist-info. In particular:
