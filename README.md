@@ -1,8 +1,8 @@
 # CRUX — climbing video analysis on your own computer
 
-[![CRUX](docs/img/og.jpg)](https://agmonp.github.io/crux-climbing-tracker/)
+[![CRUX](docs/img/og.jpg)](https://crux.agmonp.com/)
 
-**[Website and live demo](https://agmonp.github.io/crux-climbing-tracker/)** ·
+**[Website and live demo](https://crux.agmonp.com/)** ·
 **[Download for Windows](https://github.com/agmonp/crux-climbing-tracker/releases/latest/download/CRUX-Windows.zip)**
 (ZIP, no Python needed: extract, then open `CRUX.cmd`)
 
