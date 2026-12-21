@@ -2,7 +2,7 @@
 __pycache__/
 .pytest_cache/
 *.pyc
-data/
+/data/
 models/*.task
 samples/*.mp4
 samples/*.webm
