@@ -73,7 +73,11 @@ async def same_origin_mutations(request: Request, call_next):
         if urlparse(origin).netloc != request.headers.get('host'):
             from fastapi.responses import JSONResponse
             return JSONResponse({'detail': 'Only same-origin local requests are accepted.'}, status_code=403)
-    return await call_next(request)
+    response = await call_next(request)
+    if request.url.path == '/' or request.url.path.startswith('/static/'):
+        # Revalidate, so an upgraded CRUX never runs with the previous version's page.
+        response.headers['Cache-Control'] = 'no-cache'
+    return response
 
 
 def require_job(job_id: str) -> dict:

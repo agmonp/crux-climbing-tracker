@@ -8,6 +8,7 @@ client = TestClient(app)
 def test_health_and_ui():
     assert client.get('/api/health').status_code == 200
     assert 'CRUX' in client.get('/').text
+    assert client.get('/static/app.js').headers['cache-control'] == 'no-cache'
 
 
 def test_missing_job_and_path_traversal():

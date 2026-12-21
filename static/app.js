@@ -57,8 +57,9 @@ async function deleteJob(job){
     $('video').hidden=true;$('empty').hidden=false;$('results').hidden=true;$('pre-results').hidden=false;$('video-tabs').hidden=true;$('clip-name').textContent='בחר סרטון כדי להתחיל';$('video-meta').textContent='העיבוד מתבצע במחשב שלך';$('video-stage').classList.remove('portrait');updateControls();}
   await api(`/api/jobs/${job.id}`,{method:'DELETE'});showError('');await refreshHistory();
 }
+function showMetadata(){const job=selected;$('video-meta').textContent=`\u2066${job.metadata.width} × ${job.metadata.height}\u2069 · \u2066${fmt(job.metadata.fps,1)} FPS\u2069 · ${fmt(job.metadata.duration_s,1)} שנ׳`;}
 function setVideo(kind,restoreTime=false){
-  if(!selected)return;const current=$('video').currentTime||0;videoKind=kind;
+  if(!selected)return;const current=$('video').currentTime||0;videoKind=kind;showMetadata();
   $('video').src=`${url(kind)}?v=${encodeURIComponent(selected.run||0)}`;$('video').poster=url(selected.status==='complete'?'poster':'thumbnail');
   if(restoreTime)$('video').addEventListener('loadedmetadata',()=>{$('video').currentTime=Math.min(current,$('video').duration||current);},{once:true});
   document.querySelectorAll('[data-video]').forEach(b=>b.classList.toggle('active',b.dataset.video===kind));
@@ -67,7 +68,7 @@ async function selectJob(job){
   clearTimeout(pollTimer);setCropMode(false);selected=job;report=null;crop=job.options?.crop||null;
   showError('');$('empty').hidden=true;$('video').hidden=false;$('clip-name').textContent=job.name;
   $('results').hidden=true;$('pre-results').hidden=false;$('video-tabs').hidden=job.status!=='complete';
-  $('video-meta').textContent=`\u2066${job.metadata.width} × ${job.metadata.height}\u2069 · \u2066${fmt(job.metadata.fps,1)} FPS\u2069 · ${fmt(job.metadata.duration_s,1)} שנ׳`;$('video-stage').classList.toggle('portrait',job.metadata.height>job.metadata.width);
+  $('video-stage').classList.toggle('portrait',job.metadata.height>job.metadata.width);
   cropImage=new Image();cropImage.src=url('thumbnail');updateCropLabel();
   if(job.options){for(const [id,key] of [['smoothing','smoothing_seconds'],['threshold','static_speed'],['visibility','visibility_threshold'],['roi','roi_size'],['contact-radius','contact_radius_px']]){$(id).value=job.options[key];$(id).dispatchEvent(new Event('input'));}$('skin').checked=job.options.mask_skin;}
   setVideo(job.status==='complete'?'preview':'source');updateControls();
@@ -110,7 +111,7 @@ async function poll(id){
   try{const job=await api(`/api/jobs/${id}`);if(selected?.id!==id)return;selected=job;updateControls();
     if(['running','queued'].includes(job.status)){pollTimer=setTimeout(()=>poll(id),900);return;}
     await refreshHistory();
-    if(job.status==='complete'){$('video-tabs').hidden=false;setVideo('preview');await loadReport(id);}
+    if(job.status==='complete'){showError('');$('video-tabs').hidden=false;setVideo('preview');await loadReport(id);}
     else if(job.status==='failed')showError(job.error||'הניתוח נכשל.');
   }catch(error){showError(`החיבור לשרת נותק: ${error.message}`);pollTimer=setTimeout(()=>poll(id),2500);}
 }
@@ -243,7 +244,11 @@ function drawChart(){
 }
 function updateTime(){const t=$('video').currentTime||0;$('timecode').textContent=time(t);$('seek').value=t;if(report&&$('playhead')){const x=55+Math.max(0,Math.min(1,t/Math.max(report.summary.duration_s,0.001)))*830;$('playhead').setAttribute('x1',x);$('playhead').setAttribute('x2',x);}}
 $('video').ontimeupdate=updateTime;
-$('video').onerror=()=>{if(selected)showError('הדפדפן לא הצליח לנגן את קובץ המקור. אפשר להמשיך בניתוח; התוצאה תומר לתצוגה נתמכת.');};
+$('video').onerror=()=>{
+  if(!selected||!$('video').getAttribute('src'))return;
+  if(videoKind==='source')$('video-meta').textContent='הדפדפן לא מנגן את פורמט המקור. הניתוח יעבוד, והתוצאה תוצג כאן.';
+  else showError('לא ניתן להציג את סרטון התוצאה. אפשר להוריד אותו, או להריץ את הניתוח שוב.');
+};
 $('seek').oninput=()=>{$('video').currentTime=+$('seek').value;};
 $('chart').onclick=e=>{if(report){const point=$('chart').createSVGPoint();point.x=e.clientX;point.y=e.clientY;const x=point.matrixTransform($('chart').getScreenCTM().inverse()).x;$('video').currentTime=Math.max(0,Math.min(1,(x-55)/830))*report.summary.duration_s;updateTime();}};
 document.querySelectorAll('[data-chart]').forEach(b=>b.onclick=()=>{chartKey=b.dataset.chart;document.querySelectorAll('[data-chart]').forEach(x=>x.classList.toggle('active',x===b));drawChart();});
