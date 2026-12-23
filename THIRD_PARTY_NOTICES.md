@@ -12,6 +12,9 @@ below belongs to others and keeps its own license.
   Project Authors (https://github.com/ronykoch/Karantina), and Heebo, Copyright
   2014 The Heebo Project Authors (https://github.com/OdedEzer/heebo). SIL Open
   Font License 1.1, see [docs/fonts/OFL.txt](docs/fonts/OFL.txt).
+- **Android app** (`android/`): bundles the Karantina and Heebo
+  fonts, MediaPipe and its pose model from this list, and AndroidX (Jetpack
+  Compose, Media3), Apache License 2.0.
 - **MediaPipe and its pose model**: Apache License 2.0.
 - The Python packages listed in `requirements.txt` keep their own licenses. In
   the Windows ZIP the texts are in `python\Lib\site-packages\*.dist-info`.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wall">#E9EAE5</color>
+    <color name="ink">#1B2220</color>
+    <color name="trail">#FFC914</color>
+</resources>
