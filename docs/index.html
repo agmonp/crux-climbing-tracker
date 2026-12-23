@@ -4,12 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CRUX · ניתוח סרטוני טיפוס</title>
+<script>
+/* First visit: anyone whose device is not in Hebrew goes to the English page. A language picked on the
+   site wins, moving inside the site never redirects, and search engines get the page they asked for. */
+(() => {
+  let picked;
+  try { picked = localStorage.getItem('crux-lang'); } catch {}
+  const english = picked ? picked === 'en' : !/^(he|iw)\b/i.test(navigator.language || 'he');
+  if (english && !document.referrer.startsWith(location.origin + '/') && !/bot|crawl|spider/i.test(navigator.userAgent))
+    location.replace('en/' + location.search + location.hash);
+})();
+</script>
 <meta name="description" content="CRUX מציירת על סרטון הטיפוס שלכם את השלד, את מסלול האגן ואת נקודות המגע. חינם, והסרטון נשאר במחשב שלכם.">
 <meta property="og:title" content="CRUX · כל טיפוס משאיר קו">
 <meta property="og:description" content="ניתוח סרטוני טיפוס שרץ על המחשב שלכם.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="he_IL">
 <link rel="canonical" href="https://crux.agmonp.com/">
+<link rel="alternate" hreflang="he" href="https://crux.agmonp.com/">
+<link rel="alternate" hreflang="en" href="https://crux.agmonp.com/en/">
+<link rel="alternate" hreflang="x-default" href="https://crux.agmonp.com/en/">
 <meta property="og:url" content="https://crux.agmonp.com/">
 <meta property="og:image" content="https://crux.agmonp.com/img/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -28,6 +42,7 @@
     <a href="#try">נסו כאן</a>
     <a href="#filming">איך לצלם</a>
     <a href="https://github.com/agmonp/crux-climbing-tracker">GitHub</a>
+    <a class="lang" href="en/" hreflang="en" lang="en">English</a>
     <a class="nav-cta" href="#download">הורדה</a>
   </nav>
 </header>

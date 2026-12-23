@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRUX · Climbing video analysis</title>
+<meta name="description" content="CRUX draws your body, your hip path and your holds on your own climbing video. Free, and the video stays on your phone. Android testers wanted.">
+<meta property="og:title" content="CRUX · Every climb leaves a line">
+<meta property="og:description" content="Free climbing video analysis that runs on your phone. Android testers wanted.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<link rel="canonical" href="https://crux.agmonp.com/en/">
+<link rel="alternate" hreflang="en" href="https://crux.agmonp.com/en/">
+<link rel="alternate" hreflang="he" href="https://crux.agmonp.com/">
+<link rel="alternate" hreflang="x-default" href="https://crux.agmonp.com/en/">
+<meta property="og:url" content="https://crux.agmonp.com/en/">
+<meta property="og:image" content="https://crux.agmonp.com/img/og-en.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e9eae5">
+<link rel="icon" href="../img/icon.png" type="image/png">
+<link rel="preload" href="../fonts/karantina-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="logo" href="#main" aria-label="CRUX, top of the page"><img src="../img/icon.png" alt="" width="36" height="36">CRUX</a>
+  <nav aria-label="Navigation">
+    <a href="#try">Try it here</a>
+    <a href="#filming">How to film</a>
+    <a href="https://github.com/agmonp/crux-climbing-tracker">GitHub</a>
+    <a class="lang" href="../" hreflang="he" lang="he">עברית</a>
+    <a class="nav-cta" href="#download">Join the test</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="hero-text">
+    <h1>Every climb<br>leaves a line.</h1>
+    <p>CRUX takes an ordinary phone video of your climb and draws your body, the path of your hips and the holds you touched right on it. You see where you flowed and where you got stuck.</p>
+    <div class="actions">
+      <a class="btn" href="#download">Test the Android app</a>
+      <a class="btn ghost" href="#try">Try it here first</a>
+    </div>
+    <p class="fine">Free. The video stays on your phone.</p>
+    <img class="hold h-orange" src="../img/hold-orange.webp" alt="" width="395" height="355">
+  </div>
+  <figure class="hero-art">
+    <img src="../img/hero.webp" srcset="../img/hero-720.webp 720w, ../img/hero.webp 1080w" sizes="(max-width:860px) 100vw, 58vw" width="1080" height="1430" alt="Four moments of one jump on a bouldering wall, side by side, from the low hold on the left up to the red holds at the top" fetchpriority="high">
+    <svg id="hero-line" viewBox="0 330 1080 1430" aria-hidden="true"></svg>
+    <figcaption>1.5 seconds, four moments. The yellow line is the hip path CRUX measured in the video.</figcaption>
+  </figure>
+</section>
+
+<section class="try" id="try">
+  <div class="try-head">
+    <h2>Drag through time. See what the body did.</h2>
+    <p>Two clips already analyzed by CRUX. This is the data as it came out, with no corrections.</p>
+  </div>
+  <div class="lab">
+    <div class="stage r916">
+      <video id="clip" muted loop playsinline preload="none" poster="../img/dyno-poster.webp" aria-label="Climbing video with the CRUX analysis layers"></video>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <button id="play" class="play" type="button" aria-label="Play"></button>
+    </div>
+    <div class="panel">
+      <div class="seg" role="group" aria-label="Choose a clip">
+        <button type="button" data-clip="dyno" aria-pressed="true">Dyno, 3 seconds</button>
+        <button type="button" data-clip="wall" aria-pressed="false">Route, 15 seconds</button>
+      </div>
+      <dl class="live">
+        <div><dt>State</dt><dd id="l-state">Ready</dd></div>
+        <div><dt>Seconds</dt><dd id="l-time">0.0</dd></div>
+        <div class="wide"><dt>Hip speed</dt><dd><span class="meter"><i id="l-bar"></i></span></dd></div>
+      </dl>
+      <div class="layers" role="group" aria-label="Layers">
+        <button type="button" data-layer="pose" aria-pressed="true"><i class="k-pose"></i>Body</button>
+        <button type="button" data-layer="trail" aria-pressed="true"><i class="k-trail"></i>Hip path</button>
+        <button type="button" data-layer="holds" aria-pressed="true"><i class="k-holds"></i>Holds</button>
+      </div>
+      <div class="chart-wrap">
+        <p class="chart-title"><span>Speed through the clip</span><span>Drag the graph</span></p>
+        <svg id="chart" viewBox="0 0 640 190" preserveAspectRatio="none" role="slider" tabindex="0" aria-label="Time in the clip" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"></svg>
+        <div id="marks" class="marks" aria-hidden="true"></div>
+      </div>
+      <p class="verdict" id="verdict"></p>
+    </div>
+  </div>
+</section>
+
+<section class="reads">
+  <article class="time">
+    <div class="read-text">
+      <h2>How long you really moved</h2>
+      <p>On this 15-second route the climber stood still for less than one second in total. Time that could not be measured is shown separately and never counted as a stop.</p>
+    </div>
+    <div class="timebar" role="img" aria-label="Moving 13.8 seconds, still 0.8 seconds, not measured 0.6 seconds">
+      <span class="t-move" style="flex:13.76"><b>13.8</b>seconds moving</span>
+      <span class="t-stop" style="flex:.76"></span>
+      <span class="t-na" style="flex:.56"></span>
+    </div>
+    <p class="timekey" aria-hidden="true"><span><i class="t-stop"></i>0.8 seconds still</span><span><i class="t-na"></i>0.6 seconds not measured</span></p>
+  </article>
+
+  <article class="drive">
+    <div class="read-text">
+      <h2>Legs or arms</h2>
+      <p>Each time the hips rise, CRUX compares how far the knees opened with how far the elbows closed. On this route the legs led: 68% of the movement came from the knees.</p>
+      <p class="note">This is joint movement, not a measurement of force. One camera cannot measure load.</p>
+    </div>
+    <figure>
+      <div id="drive-chart" class="drive-chart"></div>
+      <figcaption><span><i class="leg"></i>Knees opening</span><span><i class="arm"></i>Elbows closing</span><span>In degrees, rise after rise</span></figcaption>
+    </figure>
+  </article>
+
+  <article class="color">
+    <div class="crops">
+      <figure><img src="../img/hold-dyno-0.webp" width="210" height="210" loading="lazy" alt="Left hand on a red hold"><figcaption><i style="background:#ee3f33"></i>Red</figcaption></figure>
+      <figure><img src="../img/hold-dyno-1.webp" width="210" height="210" loading="lazy" alt="Right hand on a red hold"><figcaption><i style="background:#ee3f33"></i>Red</figcaption></figure>
+      <figure><img src="../img/hold-wall-2.webp" width="210" height="210" loading="lazy" alt="Hand on a purple hold"><figcaption><i style="background:#9a6be0"></i>Purple</figcaption></figure>
+    </div>
+    <div class="read-text">
+      <h2>What you touched</h2>
+      <p>When a hand or foot rests for more than half a second, CRUX checks the color under it and marks the hold on the video.</p>
+      <p>White, black and grey holds are not recognized, so they stay unmarked.</p>
+    </div>
+  </article>
+</section>
+
+<section class="app phones">
+  <div class="app-text">
+    <h2>This is the app</h2>
+    <p>Film an attempt or pick a clip you already have. CRUX Line draws the line, tells you what worked and suggests one thing to try next.</p>
+    <p>Then share the clip with the line on it, or send the full analysis to a coach. Everything runs on the phone: no account, no ads, no internet permission.</p>
+  </div>
+  <div class="shots">
+    <img src="../img/phone-1.webp" width="640" height="1256" loading="lazy" alt="CRUX Line playing a climb with the body, the hip path and the holds drawn on it">
+    <img src="../img/phone-2.webp" width="640" height="1256" loading="lazy" alt="The tips screen: Your legs led, Good rests, Find a steadier rhythm">
+    <img src="../img/phone-3.webp" width="640" height="1256" loading="lazy" alt="The share screen, with a clip of the climb and the line growing on it">
+  </div>
+</section>
+
+<section class="filming" id="filming">
+  <div class="tips">
+    <h2>The video decides the result</h2>
+    <dl>
+      <div><dt>A phone that does not move</dt><dd>On a tripod, or leaning on a bag. A handheld camera spoils the speed measurement.</dd></div>
+      <div><dt>The whole body in frame</dt><dd>From the start to the top, feet included.</dd></div>
+      <div><dt>Straight at the wall</dt><dd>Filming from the side or from below distorts the distances.</dd></div>
+      <div><dt>One person</dt><dd>Try to keep other climbers out of the frame.</dd></div>
+    </dl>
+  </div>
+  <img src="../img/film.webp" width="1600" height="1095" loading="lazy" alt="A phone on a small tripod, on the mat, facing a bouldering wall">
+</section>
+
+<section class="download" id="download">
+  <img class="hold d-blue" src="../img/hold-blue.webp" alt="" loading="lazy" width="417" height="399">
+  <img class="hold d-yellow" src="../img/hold-yellow.webp" alt="" loading="lazy" width="322" height="310">
+  <img class="hold d-pink" src="../img/hold-pink.webp" alt="" loading="lazy" width="272" height="375">
+  <div class="dl-main">
+    <h2>Your turn on the wall</h2>
+    <a class="btn" href="https://groups.google.com/g/crux-line-testers">Join the testers</a>
+    <p class="fine">For Android 9 or newer. Free.</p>
+    <ol>
+      <li><b>Join the group.</b> Use the Google account you have on your phone.</li>
+      <li><b>Open the <a href="https://play.google.com/apps/testing/com.agmonp.crux">test page</a> on your phone,</b> tap "Become a tester" and install CRUX Line from Google Play.</li>
+      <li><b>Try it on one climb</b> and stay in the test for 14 days.</li>
+    </ol>
+    <p class="warn">Why 14 days? Before a new app can open to everyone, Google asks for at least 12 testers who stay in for two weeks. You would be one of them. Something broke or looks wrong? <a href="https://github.com/agmonp/crux-climbing-tracker/issues">Tell us</a>.</p>
+    <details>
+      <summary>There is a desktop version too</summary>
+      <p>It runs on Windows 10 or 11 and saves the marked video, CSV and JSON. Its screens are in Hebrew only for now. <a href="https://github.com/agmonp/crux-climbing-tracker/releases/latest/download/CRUX-Windows.zip">Download the ZIP, 216MB</a>, or run it from the code with Python 3.10 to 3.13. We have only tested it on Windows.</p>
+      <div class="code"><button type="button" class="copy">Copy</button><pre><code>git clone https://github.com/agmonp/crux-climbing-tracker.git
+cd crux-climbing-tracker
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python setup_model.py
+.venv/bin/python setup_samples.py
+.venv/bin/python run_app.py</code></pre></div>
+      <p>Then open http://127.0.0.1:8765 in your browser.</p>
+    </details>
+  </div>
+</section>
+
+<section class="limits">
+  <h2>What CRUX does not know</h2>
+  <ul>
+    <li>It sees a flat picture, so speed is measured against the size of the frame, not in meters.</li>
+    <li>It does not measure force, load or finger pressure, and it does not give you a score.</li>
+    <li>It does not recognize white, black or grey holds.</li>
+    <li>Its tips are something to think about. They do not replace a coach or medical advice.</li>
+  </ul>
+</section>
+</main>
+
+<footer>
+  <p><a href="https://github.com/agmonp/crux-climbing-tracker">Code on GitHub</a><a href="https://github.com/agmonp/crux-climbing-tracker/issues">Report a problem</a><a href="../privacy-en.html">Android app privacy</a></p>
+  <p class="credits">Sample clips: <a href="https://github.com/tommyjtl/climbing-analysis-toolbox">tommyjtl/climbing-analysis-toolbox</a>, MIT license. The opening picture is composed of frames from one of them. The pictures of single holds and of the phone on the mat were made with AI. Body tracking: MediaPipe.</p>
+</footer>
+</body>
+</html>

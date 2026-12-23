@@ -3,8 +3,28 @@ const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HOLD = {red:'#ee3f33',orange:'#f58b1f',yellow:'#ffd21f',green:'#37a852',cyan:'#35bccb',blue:'#2f86e8',purple:'#9a6be0',pink:'#f36aa9'};
-const HE = {red:'אדום',orange:'כתום',yellow:'צהוב',green:'ירוק',cyan:'תכלת',blue:'כחול',purple:'סגול',pink:'ורוד'};
-const STATE = {M:'תנועה',S:'עצירה',U:'לא נמדד'};
+const ROOT = new URL('.', document.currentScript.src).href; // the English page sits one folder down
+const T = document.documentElement.lang === 'en' ? {
+  colors: {red:'red',orange:'orange',yellow:'yellow',green:'green',cyan:'light blue',blue:'blue',purple:'purple',pink:'pink'},
+  state: {M:'Moving',S:'Still',U:'No data'},
+  seconds: 'seconds', play: 'Play', pause: 'Pause', copied: 'Copied', copy: 'Copy', copyFailed: 'Select and copy by hand',
+  failed: 'The data did not load. Refresh the page.',
+  route: color => `Route color according to CRUX: ${color}.`,
+  oneColor: n => `CRUX found ${n} touches, all on red, but only on two different holds. So it does not name the route color.`,
+  manyColors: n => `CRUX found ${n} touches in several colors, so it does not name the route color.`,
+  rises: n => `${n} rises of the hips. In all of them the knees opened more than the elbows closed.`,
+  rise: (t, knees, elbows) => `${t}s: knees ${knees}°, elbows ${elbows}°`,
+} : {
+  colors: {red:'אדום',orange:'כתום',yellow:'צהוב',green:'ירוק',cyan:'תכלת',blue:'כחול',purple:'סגול',pink:'ורוד'},
+  state: {M:'תנועה',S:'עצירה',U:'לא נמדד'},
+  seconds: 'שניות', play: 'נגן', pause: 'השהה', copied: 'הועתק', copy: 'העתקה', copyFailed: 'סמנו והעתיקו ידנית',
+  failed: 'הנתונים לא נטענו. רעננו את העמוד.',
+  route: color => `צבע המסלול לפי CRUX: ${color}.`,
+  oneColor: n => `CRUX זיהתה ${n} מגעים, כולם באדום, אבל רק על שתי אחיזות שונות. לכן היא לא קובעת את צבע המסלול.`,
+  manyColors: n => `CRUX זיהתה ${n} מגעים בכמה צבעים, ולכן היא לא קובעת את צבע המסלול.`,
+  rises: n => `${n} עליות של האגן. בכולן הברכיים נפתחו יותר משהמרפקים נסגרו.`,
+  rise: (t, knees, elbows) => `${t}s: ברכיים ${knees}°, מרפקים ${elbows}°`,
+};
 // MediaPipe landmark ids
 const BONES = [[11,12],[11,23],[12,24],[23,24],[11,13],[13,15],[15,19],[12,14],[14,16],[16,20],[23,25],[25,27],[27,31],[27,29],[29,31],[24,26],[26,28],[28,32],[28,30],[30,32]];
 const JOINTS = [11,12,13,14,15,16,23,24,25,26,27,28];
@@ -13,7 +33,7 @@ const layers = {pose:true, trail:true, holds:true};
 const video = $('clip'), canvas = $('overlay'), ctx = canvas.getContext('2d'), chart = $('chart');
 let data = null, clip = 'dyno', frame = 0, wanted = false, peak = 1;
 
-const load = name => cache[name] ??= fetch(`data/${name}.json`).then(r => {
+const load = name => cache[name] ??= fetch(`${ROOT}data/${name}.json`).then(r => {
   if (!r.ok) throw new Error(r.status);
   return r.json();
 });
@@ -92,13 +112,13 @@ function draw() {
     ctx.globalAlpha = 1;
   }
   const s = data.state[frame], state = $('l-state');
-  if (state.className !== s) { state.className = s; state.textContent = STATE[s]; }
+  if (state.className !== s) { state.className = s; state.textContent = T.state[s]; }
   $('l-time').textContent = t.toFixed(1);
   $('l-bar').style.width = `${100*(data.speed[frame] ?? 0)/peak}%`;
   const head = chart.querySelector('.head'), x = 640*frame/(data.com.length-1);
   head.setAttribute('x1', x); head.setAttribute('x2', x);
   chart.setAttribute('aria-valuenow', t.toFixed(1));
-  chart.setAttribute('aria-valuetext', `${t.toFixed(1)} שניות, ${STATE[s]}`);
+  chart.setAttribute('aria-valuetext', `${t.toFixed(1)} ${T.seconds}, ${T.state[s]}`);
 }
 function setFrame(time) {
   frame = Math.max(0, Math.min(data.com.length-1, Math.round(time*data.fps)));
@@ -139,9 +159,8 @@ function drawChart() {
     return m;
   }));
   const route = data.summary.route, count = data.contacts.length;
-  $('verdict').textContent = route.color ? `צבע המסלול לפי CRUX: ${HE[route.color]}.`
-    : clip === 'dyno' ? `CRUX זיהתה ${count} מגעים, כולם באדום, אבל רק על שתי אחיזות שונות. לכן היא לא קובעת את צבע המסלול.`
-    : `CRUX זיהתה ${count} מגעים בכמה צבעים, ולכן היא לא קובעת את צבע המסלול.`;
+  $('verdict').textContent = route.color ? T.route(T.colors[route.color])
+    : clip === 'dyno' ? T.oneColor(count) : T.manyColors(count);
 }
 async function choose(name) {
   clip = name;
@@ -149,12 +168,12 @@ async function choose(name) {
   const next = await load(name);
   if (clip !== name) return;
   video.parentElement.className = `stage ${name === 'wall' ? 'r34' : 'r916'}`;
-  video.poster = `img/${name}-poster.webp`; video.src = `img/${name}.mp4`;
+  video.poster = `${ROOT}img/${name}-poster.webp`; video.src = `${ROOT}img/${name}.mp4`;
   data = next; frame = 0;
   drawChart(); draw();
   if (wanted) video.play().catch(() => {});
 }
-const failed = () => { $('verdict').textContent = 'הנתונים לא נטענו. רעננו את העמוד.'; };
+const failed = () => { $('verdict').textContent = T.failed; };
 document.querySelectorAll('[data-clip]').forEach(b => { b.onclick = () => choose(b.dataset.clip).catch(failed); });
 document.querySelectorAll('[data-layer]').forEach(b => { b.onclick = () => {
   layers[b.dataset.layer] = !layers[b.dataset.layer];
@@ -167,7 +186,7 @@ $('play').onclick = () => {
 };
 video.onplay = video.onpause = () => {
   $('play').classList.toggle('on', !video.paused);
-  $('play').setAttribute('aria-label', video.paused ? 'נגן' : 'השהה');
+  $('play').setAttribute('aria-label', video.paused ? T.play : T.pause);
 };
 new ResizeObserver(draw).observe(canvas);
 
@@ -201,10 +220,10 @@ load('wall').then(d => {
   const max = Math.max(...phases.flatMap(p => [p.leg_extension_deg, p.arm_flexion_deg]));
   const bar = (value, name) => { const i = document.createElement('i'); i.className = name; i.style.height = `${100*value/max}%`; return i; };
   box.setAttribute('role', 'img');
-  box.setAttribute('aria-label', `${phases.length} עליות של האגן. בכולן הברכיים נפתחו יותר משהמרפקים נסגרו.`);
+  box.setAttribute('aria-label', T.rises(phases.length));
   box.append(...phases.map(p => {
     const group = document.createElement('div');
-    group.title = `${p.start_s.toFixed(1)}s: ברכיים ${Math.round(p.leg_extension_deg)}°, מרפקים ${Math.round(p.arm_flexion_deg)}°`;
+    group.title = T.rise(p.start_s.toFixed(1), Math.round(p.leg_extension_deg), Math.round(p.arm_flexion_deg));
     group.append(bar(p.leg_extension_deg, 'leg'), bar(p.arm_flexion_deg, 'arm'));
     if (p.leg_extension_deg === max) { const s = document.createElement('small'); s.textContent = `${Math.round(max)}°`; group.append(s); }
     return group;
@@ -213,7 +232,10 @@ load('wall').then(d => {
 
 document.querySelector('.copy').onclick = async e => {
   const button = e.currentTarget;
-  try { await navigator.clipboard.writeText(document.querySelector('.code code').textContent); button.textContent = 'הועתק'; }
-  catch { button.textContent = 'סמנו והעתיקו ידנית'; }
-  setTimeout(() => { button.textContent = 'העתקה'; }, 2000);
+  try { await navigator.clipboard.writeText(document.querySelector('.code code').textContent); button.textContent = T.copied; }
+  catch { button.textContent = T.copyFailed; }
+  setTimeout(() => { button.textContent = T.copy; }, 2000);
 };
+
+/* The picked language is remembered, so the first page does not switch it back. */
+document.querySelector('.lang').onclick = e => { try { localStorage.setItem('crux-lang', e.currentTarget.lang); } catch {} };
